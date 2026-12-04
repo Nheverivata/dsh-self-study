@@ -4,6 +4,13 @@ All notable changes to `dsh-self-study` are recorded here. The package follows
 semantic versioning; the `engines.dsh` field declares the Host builds a release
 was verified against.
 
+## 0.7.1 — 2026-12-05
+
+One fix, from the first Linux CI run: the knowledge-graph cache keyed the note
+file by millisecond mtime, so two writes inside the same millisecond looked
+unchanged and a stale graph was served. The key is now nanosecond `mtimeNs`; an
+old cache simply rebuilds once. No API change, tests unchanged at 333.
+
 ## 0.7.0 — 2026-12-05
 
 Data safety, card quality and a shareable report. No new tools, no new runtime
