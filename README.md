@@ -47,6 +47,7 @@ scaffold — a read-only `study_status` on a clean machine creates nothing:
 ```
 study/
 ├── index.json                 # subject list + lastTouchedAt
+├── settings.json              # language preference (v0.6.0), written only on a switch
 ├── journal.jsonl              # append-only ledger (15 event words)
 ├── export.md                  # only when study_map export asks for it
 └── subjects/<id>/
@@ -203,11 +204,52 @@ is ready next, how many cards are left in today's batch — and nothing else.
 | `lockStaleMs` | `30000` | age after which a lock whose owner is gone may be taken over |
 | `enableSkill` | `true` | register the bundled `self-study` skill |
 | `enableCard` | `true` | serve the card route (the card hides itself when off) |
+| `enableSettings` | `true` | serve the settings panel route (`GET`/`POST /plugins/dsh-self-study/settings`) |
+| `language` | unset | fallback language (`zh`/`en`) used only while `settings.json` has none |
 
 `DSH_STUDY_DEBUG=1` prints the write path and lock waits to stderr; it changes
 no behaviour.
 
-## Tests (210 as of 0.5.0)
+## Language (v0.6.0)
+
+The plugin speaks Chinese and English. The preference lives in
+`<root>/settings.json` (written atomically, under the root lock, exactly like the
+other files; it is not journaled):
+
+```json
+{ "schemaVersion": 1, "language": "en", "rev": 1, "updatedAt": "2026-12-04T23:00:00+08:00" }
+```
+
+There are two entrances, and neither adds an eighth tool:
+
+- **The card panel** (`plugins.bundle.config`, key `dsh-self-study`): a
+  `<select>` with `zh` / `en` next to the card, backed by
+  `GET /plugins/dsh-self-study/settings` and `POST` with `{"language":"en"}`.
+  Both are same-origin only and `no-store`; the route never answers 500 (a
+  broken `settings.json` still returns JSON with a warning, and a write to a
+  broken file is refused with `STUDY_E_CORRUPT_JSON` rather than overwriting it).
+- **`study_status`**: `{ "section": "language" }` reads the current language
+  and its source (`settings` / `config` / `default`); add
+  `{ "value": "en" }` to switch. The switch answers in the new language.
+  Any other value is `STUDY_E_INPUT_INVALID` with `allowed: ["zh", "en"]`.
+
+Priority is `settings.json` → `config.language` → `zh`. The preference is
+re-read on every tool call, so a switch takes effect on the next call without a
+restart. `config.language` only pins the language on a root that has never been
+switched. A corrupt `settings.json` degrades to Chinese with a warning; it is
+never rewritten until the file is fixed by hand.
+
+Learner data is never translated: subject and unit titles, material titles, note
+points and anything the learner said stay in their own words (and keep the
+`「…」` attribution). Tool descriptions are fixed at load time from the language
+in effect then (DESIGN §17.7).
+
+The `self-study` skill is bilingual: on first contact it asks
+`English or 中文?`, writes the answer through
+`study_status {section:'language', value:'en'|'zh'}`, and never asks again once
+`settings.json` holds a language.
+
+## Tests (255 as of 0.6.0)
 
 ```
 node test/runner.js

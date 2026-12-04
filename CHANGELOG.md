@@ -4,6 +4,28 @@ All notable changes to `dsh-self-study` are recorded here. The package follows
 semantic versioning; the `engines.dsh` field declares the Host builds a release
 was verified against.
 
+## 0.6.0 — unreleased
+
+Language selection (`zh` / `en`), no new tools and no new error codes.
+
+- `<root>/settings.json` (`schemaVersion: 1`, `language`, `rev`, `updatedAt`)
+  holds the preference; atomic write, root lock, never journaled. A corrupt
+  file reads as Chinese plus a warning and is never overwritten.
+- `study_status` gains `section: 'language'`: read without writing, or switch
+  with `value: 'zh' | 'en'` (the reply comes back in the new language; a bad
+  value is `STUDY_E_INPUT_INVALID` with `allowed`).
+- `GET`/`POST /plugins/dsh-self-study/settings` behind a panel in
+  `plugins.bundle.config` (`<select>`), same-origin + `no-store`, never a 500.
+- Every user-facing sentence (7 tool descriptions, all tool bodies, errors and
+  options) now goes through `lib/i18n.js`; 912 keys per language, placeholder
+  parity enforced by tests, no `PENDING_EN` list.
+- English output is checked for leftover Chinese, Chinese punctuation and the
+  banned score/percent/streak vocabulary.
+- The `self-study` skill is bilingual and asks `English or 中文?` on first
+  contact, persisting the answer before teaching anything.
+- New `test/language.test.js` (45 cases): catalogs, `settings.json`, both
+  entrances, the client panel, and English tool output.
+
 ## 0.5.0 — 2026-12-04
 
 First public release.
