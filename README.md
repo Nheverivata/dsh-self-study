@@ -265,7 +265,7 @@ The `self-study` skill is bilingual: on first contact it asks
 `study_status {section:'language', value:'en'|'zh'}`, and never asks again once
 `settings.json` holds a language.
 
-## Tests (255 as of 0.6.0)
+## Tests (333 as of 0.7.1)
 
 ```
 node test/runner.js
