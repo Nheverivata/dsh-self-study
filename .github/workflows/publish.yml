@@ -23,6 +23,12 @@ jobs:
           node-version: 22
           registry-url: https://registry.npmjs.org
 
+      # Trusted publishing (OIDC) needs npm >= 11.5.1, newer than the npm
+      # bundled with Node 22. No NPM_TOKEN: the id-token permission above lets
+      # npm exchange a GitHub OIDC token for a short-lived publish credential.
+      - name: Use a recent npm for trusted publishing
+        run: npm install -g npm@latest
+
       - name: Check the tag matches the package version
         run: |
           PKG_VERSION=$(node -p "require('./package.json').version")
@@ -49,5 +55,3 @@ jobs:
       - name: Publish
         if: steps.published.outputs.already != 'true'
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
