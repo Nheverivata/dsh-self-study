@@ -4,7 +4,7 @@ All notable changes to `dsh-self-study` are recorded here. The package follows
 semantic versioning; the `engines.dsh` field declares the Host builds a release
 was verified against.
 
-## 0.6.0 — unreleased
+## 0.6.0 — 2026-12-04
 
 Language selection (`zh` / `en`), no new tools and no new error codes.
 
@@ -17,7 +17,7 @@ Language selection (`zh` / `en`), no new tools and no new error codes.
 - `GET`/`POST /plugins/dsh-self-study/settings` behind a panel in
   `plugins.bundle.config` (`<select>`), same-origin + `no-store`, never a 500.
 - Every user-facing sentence (7 tool descriptions, all tool bodies, errors and
-  options) now goes through `lib/i18n.js`; 912 keys per language, placeholder
+  options) now goes through `lib/i18n.js`; 1021 keys per language, placeholder
   parity enforced by tests, no `PENDING_EN` list.
 - English output is checked for leftover Chinese, Chinese punctuation and the
   banned score/percent/streak vocabulary.
@@ -25,6 +25,10 @@ Language selection (`zh` / `en`), no new tools and no new error codes.
   contact, persisting the answer before teaching anything.
 - New `test/language.test.js` (45 cases): catalogs, `settings.json`, both
   entrances, the client panel, and English tool output.
+- Known limitation: the `note.md` skeleton written by `session.note` keeps its
+  Chinese headings (`便签`, `定位`, `要点`) for English learners, because the
+  map export and the note appender parse those headings as a shared data
+  protocol. Tracked as backlog, not fixed here.
 
 ## 0.5.0 — 2026-12-04
 

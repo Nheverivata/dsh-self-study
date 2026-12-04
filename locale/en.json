@@ -1,6 +1,7 @@
 {
   "meta": {
-    "title": "Systematic Self-Study",
-    "description": "Study a subject from zero without a textbook or teacher: keep the curriculum as a dependency-ordered plan on disk, track what is done, and review what is about to be forgotten."
+    "title": "Self-Study Space",
+    "description": "Tell it what you want to learn and how long you can sit; it brings the outline, the explanations, the practice and the reviews, one session at a time. No scheduling, no nudges, no scores.",
+    "detail": "docs/DETAIL.en.md"
   }
 }

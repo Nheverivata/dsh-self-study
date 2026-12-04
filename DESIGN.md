@@ -340,6 +340,185 @@ graph LR
 
 ---
 
+## 17. 语言（v0.6.0）
+
+**一句话**：装上能选中文还是英文，之后随时能改；用户自己说的话、贴的资料、起的标题永远保持原样。
+
+### 17.1 值域与优先级
+
+| 值 | 含义 |
+|---|---|
+| `zh` | 中文（默认） |
+| `en` | 英文 |
+
+不写布尔、不写 `auto`。布尔让第三个语言无位置；`auto` 会在系统切语言时把用户选好的语言悄悄改掉，而"系统语言"和"我想用哪种语言学"是两件事。
+
+**取词优先级（高到低）**：`settings.json` 的 `language` → Config 里的 `language`（安装时的初始值）→ `zh`。
+
+冲突时以 `settings.json` 为准。理由：设置页改过一次之后，profile 里的旧值不该把它回滚回去；Config 只在第一次运行时说话。
+
+### 17.2 存储：数据根下 `settings.json`
+
+```json
+{ "schemaVersion": 1, "language": "zh", "updatedAt": "2026-12-04T00:00:00.000Z", "rev": 3 }
+```
+
+- **独立 `schemaVersion: 1`**，不复用学习数据的 `SCHEMA_VERSION = 2`。理由：语言是偏好，学习数据是内容；偏好坏了不该触发内容迁移，内容升级也不该逼偏好换版。
+- **不进 `index.json` / `subject.json`**。语言是全局一份，两个学科不该各说一种语言。
+- **写**：走 `lib/lock.js` + `lib/atomic.js`，带 `rev` 号。**不写 journal**。理由：语言不是学习行动，进了台账就污染"轨迹"。
+- **坏文件**：读路径回退到 Config / `zh` 并附一条 warning；写路径抛 `STUDY_E_CORRUPT_JSON`，不覆盖。理由：一行语言配错不该让人打不开今天的课，但也不能默默盖掉别人的数据。这是对「失败必抛错」的一处**窄化例外**，只作用于 `settings.json` 的读。
+
+### 17.3 入口 (a)：插件详情页里的语言下拉
+
+**先说事实**：DSH 不会照 `export const Config` 自动画表单。`dsh-settings/README.md:39` 原文——表单条目有 `autoGenerate`，默认开，"for clients that build pages from the schema; **no shipped client does so yet**"；四个官方配置页（shell / agent-loop / subagent / web-search）都是各自手写的 companion 客户端。插件管理页只提供三个槽位：`plugins.item`、`plugins.bundle.config`（按 bundle 包名）、`plugins.row.config`（按 `<包名>#<行 id>`）。
+
+**所以入口 (a) 落成**：我们自己注册 `plugins.bundle.config` 槽位（`key: 'dsh-self-study'`），渲染一个 `<select>` 两个选项。`lib/client.js` 已经是 Web 客户端模块，只 `require('react')`，够用。
+
+- 读：`GET /plugins/dsh-self-study/settings` 返回 `{ok, data:{language, source, options:['zh','en']}}`。
+- 写：`POST` 同路径，body 只认 `{language}` 一个键，其余一律 400。
+- 路由安全沿用卡片那套：同源校验 + `no-store`，失败不 500。
+- **POST 这一条未实测**：现有 `lib/card-route.js:104-120` 用的是 `resource` 形态，而 `dsh-host-webserver/README.md` 写明 resource 形态在 HTTP 下只放行 GET/HEAD，其余方法 405 且不读 body。要 POST 得走 `handler` 形态（原生 `req`/`res`）。列为风险 R1，落地第一步先打一发 curl。
+
+**为什么不在 `index.js` 声明 `export const Config`**，三条：
+
+1. **解析不到**。实测：在 `E:\DSHdesign\Plugins\learning\dsh-study` 下 `import.meta.resolve('@deepseek-ai/schemastery')` 直接 `ERR_MODULE_NOT_FOUND`；从 `C:\Users\37685\.dsh\profiles\desktop\node_modules\dsh-plugin-zotero` 才能解析成功。原因是开发形态下 profile 里那个 `dsh-self-study` 是 Junction，Node 按 realpath 解析，跑到仓库路径就找不到。装了 `peerDependencies` 也只在"以 npm 包形态安装"时成立，开发态会先炸。
+2. **没必要**。宿主不画表单，声明了也只是一层校验。`dsh-plugin-zotero` 的 README 自己就说："A plugin that declares `Config` validates the row's `config` at activation"——不声明就不校验，`config` 原样到达 `apply`。今天的 `root: 'E:\DSHstudy'` 没有任何 Config 声明也照常工作，就是证据。
+3. **不满足热切**。普通 Config 字段改动会重启插件让 `apply` 重建（`configuration.md`：编辑普通字段重启插件，只有 `.volatile()` 原地更新）。语言要"随时改"，重启不是"随时"。
+
+结论：`config.language` 只当**初始默认**，读一次就完事；运行期一切以 `settings.json` 为准。
+
+### 17.4 入口 (b)：一句话切换
+
+**最小改法**：`study_status` 的 `section` 加一个值 `'language'`，再加一个可选参数 `value`。
+
+不新增第八个工具。理由：七个工具名已冻结，`index.js:37-45` 的 `TOOL_NAMES` 是导出常量、测试也在断言七件套；加工具要同时动 `TOOL_NAMES`、`OUTPUT_SCHEMA` 的 `action` 枚举、技能路由和一批测试，而它要做的事只是"改一行偏好"。`study_status` 本来就是"问状态"的入口，语言也是状态。
+
+- 不带 `value`：只读当前语言，不写盘。
+- 带 `value`：校验 `zh` / `en`，写盘，用**新语言**回一句话。
+- 给别的值：`STUDY_E_INPUT_INVALID`，照旧不写盘。
+- 隐性张力：`study_status` 是只读工具，这里会写。收窄成——只有带 `value` 才写；A30 的只读约束本来就只点名 `reviews` / `trail`，语言不属于那两条。写进 SPEC A38 说清。
+
+调用序列：
+
+```
+用户：切成英文
+agent → study_status { section: "language", value: "en" }
+插件 → { text: "Language is now English. Tool output, cards and the skill guide switch from here.",
+         data: { language: "en", source: "settings", changed: true } }
+agent 之后一律用英文；技能里的示例句也换英文
+```
+
+反向对称：`value: "zh"` 回中文。别名表（`中文`/`英文`/`english`/`chinese`/`简体` 之类）由技能层解释成值，工具只认 `zh`/`en`——值域窄，工具就不必懂人话。
+
+### 17.5 首次使用：问一次，答完落盘，不再问
+
+- **技能第一步就问**。`skills/self-study/SKILL.md` 流程第 1 步：先问「English or 中文?」，答完立刻 `study_status {section:'language', value:…}`，再问"这次多久"。
+- **用户直接说英文/中文也算回答**。第一句就是 "let's do 20 minutes of logic"，按这句的语言判定，直接落盘，不再回头问。
+- **判不出来**（只丢了个学科名）：先按 `zh` 走，第一次收尾前问一次。
+- **"问过"的判据**：`settings.json` 里有 `language` 字段。有就不再问，删掉文件才会重新问。
+
+### 17.6 文案层：`lib/i18n.js`
+
+```js
+const MESSAGES = {
+  'status.overview.title':  { zh: '上次停在哪', en: 'Where you left off' },
+  'status.overview.next':   { zh: '现在可以做什么', en: 'What you can do now' },
+  'status.overview.elsewhere': { zh: '别处还有什么', en: 'What else is here' },
+  // …
+};
+export function t(key, params, lang)   // lang 省略时按 17.1 的优先级取
+export function getLanguage(store)     // 读 settings.json → config → 'zh'
+export function setLanguage(store, value) // 校验 + 落盘 + 返回 {changed, rev}
+```
+
+- **参数** `{name}` 占位，`t('…', { title })`。不引 ICU、不引复数库：中英都没这个需求，省一个依赖就是省一个装不上的风险。
+- **缺失 key**：**回退 `zh` 并附 warning**（不给显式失败）。理由：运行期抛错会把"少翻一句"升级成"工具挂掉"，用户正在学的东西不该被一个漏词打断；但漏词必须能被看见，所以 warning 进工具输出的 `warnings` 数组。另配 key 一致性测试兜底，让回退在真实运行里理论上永不触发。
+- **不翻译**：用户原话（`quote` 字段）、学科与单元标题、材料标题、资料引语、导出文件里的用户内容。这些是**内容**不是**界面**，翻了就是改用户原话，撞不变量。
+- **全角标点**：英文串里不许出现 `，。；：`，用 lint 式的测试卡住。
+
+### 17.7 影响面
+
+| 面 | 位置 | 中文串量级 | 处理 |
+|---|---|---|---|
+| 工具描述与参数 `description` | `index.js` | ~103 | 注册期按**启动时**的语言取；运行期不热切（理由见下） |
+| 工具输出 `text` / `next` / `warnings` | `lib/*.js` 全程 | ~500 | 全部 `t()` |
+| 错误 `message` / `suggestion` | `lib/schema.js` 70 + 各 lib | ~150 | `t()`；**错误码不动** |
+| 看板 | `lib/status.js` 60、`lib/render.js` 23 | ~83 | `t()` |
+| 课纲 | `lib/curriculum.js` 128 | ~128 | `t()` |
+| 轨迹与图谱 | `lib/map.js` 83 | ~83 | `t()` |
+| 卡片 | `lib/client.js` 19、`lib/card-data.js` 1 | ~20 | 服务端下发 `strings` + 本地 en 表 |
+| 技能文件 | `skills/self-study/SKILL.md` | 全文 | 中英对照（17.8） |
+| locale meta | `locale/zh.json`、`locale/en.json` | 2 | 不动。这是 Host 显示插件名/描述用的，和运行期语言无关 |
+
+合计约 **820** 条，合并同一句后估 **600–700 个 key**。
+
+**工具描述为什么不热切**：工具在 `apply` 的 `ctx.effect` 里注册，改语言要 dispose 再 register，注册表一动就可能出现重复工具或正在跑的会话认不出工具。取舍是——输出热切（每次调用都重读 settings），工具面板里的描述要等插件重载。写进 README 的已知限制。
+
+### 17.8 技能双语：选「一份中英对照」
+
+比过两条路：
+
+| 方案 | 做法 | 问题 |
+|---|---|---|
+| A 两个文件按语言注册 | `SKILL.zh.md` / `SKILL.en.md`，切换时 dispose + 重新 `skills.register` | 依赖重注册；注册表变化对进行中的会话不一定可见；还要解决"启动时读一次"之外的时序 |
+| **B 一份中英对照** | 一个 `SKILL.md`，每处先中文短句再英文短句 | 文件变长，模型多读一倍 |
+
+**选 B**。理由：不依赖重注册，切换后**技能描述都不用更新**——描述里本来就同时写着两种语言的句子；代价只是 token。A 的收益（模型少读一半）换不来一个可能失效的重注册路径。
+
+落地：frontmatter 的 `description` 写「中文一句 / English sentence.」；正文每一步给中英各一句短指令；示例对话按语言各给一组；**第 1 步永远是问语言**。
+
+### 17.9 卡片
+
+- `lib/client.js` 现在有一张硬编码 ZH 表 + `props.t` 兜底。改成 **ZH / EN 两张表**，并优先用服务端下发的 `data.strings`。
+- 优先级：`data.strings`（跟着 `settings.json` 走）→ 本地表（按 `data.language` 选表）→ key 本身。本地表只兜底 fetch 失败/超时。
+- 刷新：沿用 90 秒轮询 + 窗口聚焦重取；面板 POST 成功后立刻重取一次，用户不用等下一轮。
+
+### 17.10 测试
+
+- **默认 zh 必须全绿且不改断言**：210 例原样跑过。`t()` 在 `zh` 下要逐字复现今天的字符串——抽取时是"搬字符串"，不是"重写字符串"。
+- **新增**：
+  - key 一致性：两份 locale 键集相同、每条 `{name}` 占位符集合相同（1 例）。
+  - `settings.json` 读写 + 优先级（6 例）：缺文件、坏 JSON、Config 有值但 settings 有值、`rev` 冲突。
+  - `study_status {section:'language'}`（5 例）：只读、写 `en`、写非法值抛 `INPUT_INVALID`、写盘后 `getLanguage` 变、返回文案用新语言。
+  - en 全链路（约 20–25 例）：状态/课纲/会话/复习/图谱各来一发。
+  - **en 输出不含中文**（1 例，参数化到几个高频输出）：夹具用纯 ASCII 的学科/单元名，剥掉已知的引语字段后断言 `!/[\u4e00-\u9fff]/`。
+  - **豁免只走白名单**：`test/language.test.js` 里的 `PENDING_EN` 键列表，只减不增；发布时为空或 ≤10 条，且 CHANGELOG 点名。白名单外漏一个中文就红。
+  - 切换前后同一会话输出语言变化（2 例）。
+- 估 **+35–40 例**，总数 245–250。
+- 改动文件：新增 `lib/i18n.js`、`lib/settings.js`、`test/i18n.test.js`、`test/language.test.js`；改 `index.js`、`lib/{status,schema,curriculum,session,map,render,quiz,review,materials,explain,skill,client,card-data,card-route}.js`、`skills/self-study/SKILL.md`。
+
+### 17.11 分阶段
+
+| 阶段 | 内容 | 验收 | 估时 |
+|---|---|---|---|
+| **T13** 地基 | `lib/i18n.js` + `lib/settings.js` + 优先级 + `t()` 回退 | 单测过；zh 下 `t('k')` 与旧字符串逐字相同 | 0.5 d |
+| **T14** 主干文案 | `index.js` 工具描述 + `status` / `session` / `curriculum` | zh 210 例仍全绿 | 1.5 d |
+| **T15** 其余 + 错误 | `map` / `quiz` / `review` / `materials` / `explain` / `render` / `schema` 的 message | 错误码一条没变，message 双语言 | 1 d |
+| **T16** 入口 | `study_status` 加 `language` + 设置面板 + 卡片双语 | 两入口都能改，改完下一次工具调用即生效 | 1 d |
+| **T17** 技能与验收 | `SKILL.md` 中英对照 + 新测试 + 文档 | 245–250 例全绿；en 无中文残留 | 0.5–1 d |
+
+合计 **4.5–5 人日**。
+
+### 17.12 风险
+
+1. **R1 POST 路由没实测**。resource 形态只吃 GET/HEAD，写要换 handler 形态。落地前先 curl 一发验证，否则入口 (a) 退回"只读展示 + 提示对 agent 说一句"。
+2. **R2 bundle 槽位的 `key` 没实测**。`config-ledger.ts` 的 `keysOf()` 读注册项的 `options.key`，理论上 `plugins.bundle.config` + `key:'dsh-self-study'` 就能挂到我们这一行；但没在真实 GUI 里跑过。失败则入口 (a) 降级，不阻塞发布。
+3. **R3 820 条机械抽取会丢上下文**。同一句在不同场景该有不同译法，硬抽会出"英文读着像翻译腔"。先抽高频（状态/会话/课纲），低频的进 `PENDING_EN` 白名单（只减不增，发布时 ≤10 条并在 CHANGELOG 点名），既不瞎译，也不静默留中文。
+4. **R4 工具描述不热切**。用户切了英文，工具面板里还是旧语言。写进 README 已知限制。
+5. **R5 全角标点残留**。中文逗号混进英文串最容易被漏，靠 17.10 的 lint 测试卡。
+
+### 17.13 与冻结契约的关系
+
+| 冻结项 | 本次是否动 | 说明 |
+|---|---|---|
+| 七工具名 | 不动 | `study_status` 只加 `section` 的一个值和一个可选参数 |
+| `OUTPUT_SCHEMA` | 不动 | 新增的是 `data` 里的字段，不改 `action` 枚举 |
+| 24 个错误码 | 不动 | 缺词回退 + warning，不抛新错；不做新码 |
+| A30 只读 | 窄化解释 | 只有带 `value` 才写，`reviews`/`trail` 仍严格只读 |
+| 「失败必抛错」 | 一处窄化 | 仅 `settings.json` 的**读**回退 + warning；写仍抛 `CORRUPT_JSON` |
+
+---
+
 ## 附录：v1 作废清单
 
 | v1 的东西 | 为什么废 |

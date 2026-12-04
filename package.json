@@ -1,7 +1,7 @@
 {
   "name": "dsh-self-study",
-  "version": "0.5.0",
-  "description": "Learn a subject from zero with no textbook and no teacher: a curriculum on disk that you can actually finish, one session at a time. No scheduling, no streaks, no scores.",
+  "version": "0.6.0",
+  "description": "告诉它想学什么、这次能坐多久，它就带着课纲、讲解、练习和复习陪你一节一节往下学；不排课、不催、不打分。",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -39,6 +39,7 @@
     "index.js",
     "lib",
     "skills",
+    "docs",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
