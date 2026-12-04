@@ -1,0 +1,16 @@
+# dsh-self-study bundle patch.
+#
+# The row is inert until the bundle is selected in the profile; on selection it
+# registers the study tools (stage 1: `study_curriculum` + `study_status`).
+#
+# `root` is the study data directory. Empty means ~/.dsh/study — point it at a
+# synced folder if you want the same ledger on more than one machine.
+- insert:
+    - id: study
+      name: dsh-self-study
+      config:
+        root: ''
+        checkupAfterDays: 7
+        maxGraphNodes: 80
+        lockTimeoutMs: 800
+        lockStaleMs: 30000
