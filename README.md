@@ -29,7 +29,7 @@ is written until you confirm the proposal.
 | `study_quiz` | `action` (`ask` / `grade` / `checkup`); `ask` takes `questions[]` (1–5) and `override` for a third round in one day; `grade` takes `results[]` and an **optional** `questions[]` (it keeps the real prompt and unit on the card even when graded from `results` alone); `checkup` takes `count` (3–5, defaults to 3). | Two quiz rounds a day; wrong answers become cards; checkups pick previously studied units and move the cursor. |
 | `study_review` | `action` (`due` / `submit` / `skip`); `due` takes optional `minutes` (omitted = 12 cards; 5–120 maps to 4–12 cards); `submit` takes `cardId` + `result: pass \| fail`; `skip` takes `cardId`. | `due` shows today's batch — never how many cards wait overall; `submit` moves one card; `skip` leaves its due date alone. |
 | `study_materials` | `action` (`add` / `cite` / `touch`); `add` takes `title` (+ optional `kind` / `where` / `url` / `note` / `freshness`); `cite` takes `materialId` + `unitId` + `readTo`; `touch` takes `materialId`. | One row per source title (books, papers, courses, regulations); `cite` records how far a unit read it; `freshness` is derived from `kind` (regulation 6 months, book 5 years, everything else none), and an old one only ever says `该核一下了`. |
-| `study_map` | `action` (`graph` / `trail` / `export`); `graph` takes `format` (`tree` / `mermaid`), `includeCross`, `maxNodes`; `trail` takes `view` (`today` / `span` / `milestones`) + `days`; `export` takes `force`. | `graph` is derived (cached in `knowledge.json`, rebuilt when sources move); `trail` states what happened and nothing else; `export` writes `export.md` in six fixed sections and refuses to overwrite a hand edit without `force: true`. |
+| `study_map` | `action` (`graph` / `trail` / `export` / `backup`); `graph` takes `format` (`tree` / `mermaid`), `includeCross`, `maxNodes`; `trail` takes `view` (`today` / `span` / `milestones`) + `days`; `export` takes `force`, `share` and `includeTime`; `backup` takes nothing. | `graph` is derived (cached in `knowledge.json`, rebuilt when sources move); `trail` states what happened and nothing else; `export` writes `export.md` in six fixed sections and refuses to overwrite a hand edit without `force: true`; with `share: true` it writes `report.html` instead (eight chapters, no learner words, previous subject kept as `report.<id>.html`); `backup` snapshots the root under `backups/` and keeps the last five. |
 
 `PLANNED_TOOLS` is empty: all seven tools are registered, and the export stays as
 a frozen list for callers that expect one.
@@ -46,14 +46,17 @@ scaffold — a read-only `study_status` on a clean machine creates nothing:
 
 ```
 study/
-├── index.json                 # subject list + lastTouchedAt
+├── index.json                 # subject list + lastTouchedAt + report hash/subject
 ├── settings.json              # language preference (v0.6.0), written only on a switch
-├── journal.jsonl              # append-only ledger (15 event words)
+├── journal.jsonl              # append-only ledger (17 event words)
 ├── export.md                  # only when study_map export asks for it
+├── report.html                # only when study_map export asks for share:true
+├── report.<id>.html           # the previous subject's report, kept on a switch
+├── backups/<stamp>/           # study_map backup snapshots (last five kept)
 └── subjects/<id>/
     ├── subject.json           # stance, goal, tone, materials, lastClose
     ├── units.json             # DAG, est. minutes, criteria
-    ├── resume.json            # where this session stopped
+    ├── resume.json            # where this session stopped (+ notePoints snapshot)
     ├── cards.json             # review cards
     ├── materials.json         # one row per source, cited per unit
     ├── note.md                # the learner's own words
@@ -66,8 +69,21 @@ study/
 
 Writes are atomic (temp file + rename), serialized by a root lock, and versioned
 with a `rev` counter. A killed process leaves the previous file intact; a
-stranded temp file is removed by the next writer, except under `portfolio/`.
-Corrupt JSON is reported (`STUDY_E_CORRUPT_JSON`) and never silently reset.
+stranded temp file is removed by the next writer, except under `portfolio/` and
+`backups/`. Corrupt JSON is reported (`STUDY_E_CORRUPT_JSON`) and never silently
+reset.
+
+Cards come from wrong answers, explanations, check-ups and the two explicit
+"make a card out of this" paths (a note point, or an unanswered unclear point).
+The same concept on the same subject is one card, matched after NFKC
+normalisation; an active unit holds at most 6 cards from the explicit paths
+(quiz and explain still add their own), and a subject holds 500 in total
+including retired cards (`ARCHITECTURE.md` §15.4).
+
+`study_map {action:'backup'}` snapshots the whole root under `backups/<stamp>/`
+(keeps the last five; never touches the live data). `study_map {action:'export',
+share:true}` writes `report.html` — a self-contained page with no learner words
+and no scripts — and keeps a previous subject's report as `report.<id>.html`.
 
 There is deliberately no study-rate field: no `defaultMinutes`, no
 `minutesPerDay`, no streak. Session length is asked each time it matters.

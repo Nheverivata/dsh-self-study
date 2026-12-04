@@ -58,6 +58,11 @@ Plus one skill, `self-study`, so "open a session", "explain it to me", "quiz me"
 
 Plain JSON and Markdown on disk, by default `~/.dsh/study`, movable in the plugin settings. No cloud, no account, no telemetry. Delete the folder and it is gone.
 
+## Backups and the shareable report
+
+- **Backup**: `study_map {action:'backup'}` snapshots the whole data directory into `<root>/backups/<stamp>/` as plain copies; the live data is not touched and the last five snapshots are kept.
+- **Shareable report**: `study_map {action:'export', subject, share:true}` writes `report.html` at the root — eight chapters, inline styles, no scripts and no external links. It only carries skeleton facts (titles, states, unit names, material names), **never your own sentences, the note points themselves or the explanation text**, and it shows **no minutes or hours at all** — the trail is dates and event names, units are titles and states. The footer says it is plain text and not to be forwarded carelessly. Add `includeTime:true` only if you want a single summary sentence rounded to half hours (e.g. "About half an hour"). Sharing another subject keeps the previous report as `report.<old-id>.html`; a hand-edited `report.html` is never overwritten without `force:true`.
+
 ## What it will not do
 
 No calendar, no reminders, no streaks, no scores, no rankings, no homework done for you. Freezing an outline and flagging stale material are the only pushes it makes.

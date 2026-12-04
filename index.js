@@ -26,6 +26,7 @@ import { mapTool } from './lib/map.js'
 import { buildSkillRegistration } from './lib/skill.js'
 import { registerCardRoute } from './lib/card-route.js'
 import { registerSettingsRoute } from './lib/settings-route.js'
+import { ensureSchema } from './lib/migrations.js'
 import { CODES, fail } from './lib/schema.js'
 import { isLanguage, resolveLanguage, t, withLanguage } from './lib/i18n.js'
 
@@ -144,7 +145,15 @@ function defineTool(spec, store) {
           )
         }
       }
-      const result = await withLanguage(resolved.language, () => spec.dispatch(input, store))
+      // Which actions must not touch the schema: `validate` promises a
+      // read-only pass, and `backup` must copy the bytes as they are — a v1
+      // root is allowed to be backed up (ARCH §15.1.10).
+      const skipSchema = (spec.name === 'study_curriculum' && input.action === 'validate')
+        || (spec.name === 'study_map' && input.action === 'backup')
+      const result = await withLanguage(resolved.language, async () => {
+        if (!skipSchema) await ensureSchema(store)
+        return spec.dispatch(input, store)
+      })
       const value = makeValue(result)
       if (spec.kind !== 'status' && typeof input.action === 'string') {
         value.action = input.action
@@ -178,6 +187,7 @@ function curriculumParameters(language) {
     properties: {
       action: { type: 'string', enum: ['scaffold', 'upsert', 'validate', 'show', 'promote', 'archive'], description: d(language, 'param.curriculum.action') },
       subject: { type: 'string', description: d(language, 'param.curriculum.subject') },
+      deep: { type: 'boolean', default: false, description: d(language, 'param.curriculum.deep') },
       title: { type: 'string', description: d(language, 'param.curriculum.title') },
       goal: { type: 'string', description: d(language, 'param.curriculum.goal') },
       baseline: { type: 'string', description: d(language, 'param.curriculum.baseline') },
@@ -279,6 +289,7 @@ function sessionParameters(language) {
       continue: { type: 'boolean', default: true, description: d(language, 'param.session.continue') },
       positioning: { type: 'string', description: d(language, 'param.session.positioning') },
       points: { type: 'array', items: { type: 'string' }, description: d(language, 'param.session.points') },
+      cardFromPoints: { type: 'array', items: { type: 'integer' }, description: d(language, 'param.session.cardFromPoints') },
       recallCue: { type: 'string', description: d(language, 'param.session.recallCue') },
       unclear: { type: 'array', items: { type: 'string' }, description: d(language, 'param.session.unclear') },
       skippedConcepts: { type: 'array', items: { type: 'string' }, description: d(language, 'param.session.skippedConcepts') },
@@ -419,7 +430,7 @@ function mapParameters(language) {
     additionalProperties: false,
     required: ['action'],
     properties: {
-      action: { type: 'string', enum: ['graph', 'trail', 'export'], description: d(language, 'param.map.action') },
+      action: { type: 'string', enum: ['graph', 'trail', 'export', 'backup'], description: d(language, 'param.map.action') },
       subject: { type: 'string', description: d(language, 'param.map.subject') },
       format: { type: 'string', enum: ['tree', 'mermaid'], default: 'tree', description: d(language, 'param.map.format') },
       includeCross: { type: 'boolean', default: false, description: d(language, 'param.map.includeCross') },
@@ -427,6 +438,8 @@ function mapParameters(language) {
       view: { type: 'string', enum: ['today', 'span', 'milestones'], default: 'today', description: d(language, 'param.map.view') },
       days: { type: 'integer', default: 7, description: d(language, 'param.map.days') },
       force: { type: 'boolean', default: false, description: d(language, 'param.map.force') },
+      share: { type: 'boolean', default: false, description: d(language, 'param.map.share') },
+      includeTime: { type: 'boolean', default: false, description: d(language, 'param.map.includeTime') },
     },
   }
 }

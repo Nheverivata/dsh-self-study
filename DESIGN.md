@@ -535,6 +535,46 @@ export function setLanguage(store, value) // 校验 + 落盘 + 返回 {changed, 
 
 ---
 
+## 18. 阶段 5：数据安全、卡片质量、分享（v0.7 计划，2026-12-05 定）
+
+用户裁定：顺序 **B 数据安全 → A 卡片质量 → C 分享**；便签里 `points` 也可以变成卡，但**收尾时问一句**由用户挑；分享报告里的总投入时长**默认不算，生成前问用户**。
+
+三件事都挂在现有七个工具上，**不新增工具**。
+
+### 18.1 B 数据安全
+
+- **备份**：`study_map {action:'backup'}` 把数据根整目录复制到 `<root>/backups/<YYYYMMDD-HHmmss>/`，先写 `.tmp-<时间>` 再 rename，不复制 `backups/` 自身；保留最近 5 份，多出来的按名字删最旧；同一秒重复触发加 `-2` 后缀。返回 `path / fileCount / bytes / kept / dropped`。
+- **只读体检**：`study_curriculum {action:'validate', deep:true}` 在现有课纲校验外追加三类检查——`index.json` 与 `subjects/` 目录是否互相缺项、`cards.json` 是否引用了不存在的学科或单元、`journal.jsonl` 的坏行计数。只报告，绝不自动修。
+- **迁移纪律**：新增 `lib/migrations.js`，登记 `{file, from, to, migrate}`。载入时 `schemaVersion` 低于当前 → 先自动备份一次 → 逐级升级 → 原子写回；高于当前 → 报 `STUDY_E_SCHEMA_NEWER` 并拒绝写入；迁移中途失败 → 原文件保持不动。
+- 新增目录 `backups/`（不进 `index.json`、不算学科）；journal 新增事件 `备份`、`迁移`，两条都是**根级事件**（顶层 `subject` 允许为 null，既有"每条必带 subject"的校验要为此放行）。
+- **恢复是手工步骤**：旧根改名备份 → 把快照整份复制成新根 → 把旧根里的 `backups/` 搬回来。**绝不做镜像删除**——镜像复制会连备份和备份之后新写的东西一起删掉。
+- 备份在根锁里做，并发写最多等 30 秒；备份不触发 `cleanupStaleTmp`，也不把 `*.tmp` 算进文件数与哈希。
+- **迁移入口**：除 `validate`（只报 `schemaOutdated`）和 `backup`（不迁移，v1 也允许备份）外，所有读写动作先过 `ensureSchema`；它裸读版本号（v1 先备份再逐级迁移，高于当前报 `STUDY_E_SCHEMA_NEWER` 且拒绝写入），`show` 也算读写动作。
+
+### 18.2 A 卡片质量
+
+- `cards.json` 的 `source` 取值取并集：既有 `quiz | explain | checkup | manual`，本次新增 `unclear | points`；旧卡与新卡缺省时一律按 `manual` 读（与现行 `lib/schema.js:1108` 的默认值一致，不改历史数据）。`concept: string|null` 旧卡缺失读作 null，不批量重写文件。
+- **同一概念不重复成卡**：同学科内 `concept` 归一化（NFKC、trim、合并空白、转小写）后相同，就更新已存在的卡（重置到期、`lapses+1`），不再新建；比较用归一化后的值，写回保留卡片上原来的写法。合并时保留首张卡的问法与答案，另一张的问法写进返回值的 `mergedCards` 供核对。
+- **每单元活跃卡上限 6**：只拒绝 `unclear` / `points` 来源的新卡（回一句：这个单元的卡已经 6 张了，先过几张再变卡。）；`quiz` / `explain` 来源不受限，因为它们对应一次真实的失败或讲不通。
+- **来源**：`unclear` 自动成卡；`points` 由用户在收尾时挑选，通过 `note.cardFromPoints: [int]` 传入（0 基下标）。收尾时下标指的是**最近一次便签的要点快照**（存在 `resume.notePoints`，最多 20 条，`close` 成功后清空）；下标越界只跳过那一条并说一声，不整单拒绝。
+- `study_status {section:'reviews'}` 加来源计数（句式逐字取 `ARCHITECTURE.md` §15.5 的模板，例如"这一批 5 张：没搞懂 2、要点 1。"）。
+
+### 18.3 C 分享
+
+- `study_map {action:'export', subject, share:true, includeTime?:boolean}` 写单文件 `report.html`（内联 CSS、无外部请求、无脚本）。
+- **隐私**：分享版不含 `quote`、不含便签要点与 `unclear` 的原文，只给要点数、未懂数、单元树、材料清单，以及最近 20 条轨迹的**事件名**（不含 payload）。
+- **时长**：默认不出现；只有 `includeTime:true` 且 agent 已问过用户时才显示"约 N 小时"（按 30 分钟取整）。
+- 与 `export.md` 共用冲突检测：别人改过要 `force`。覆盖上一份属于别的学科的报告时，先把旧文件改名成 `report.<旧学科id>.html` 留一份，再写新的，并提示换了学科。
+- 无数据结构变更（纯只读派生）。
+
+### 18.4 技能与文档
+
+- `SKILL.md` §6 收尾加一句"这几条要点要不要变成卡"，§2/§4 的复习措辞带来源说明。
+- `DETAIL.md` 增加「备份」「分享报告」两小节；`CHANGELOG` 记 v0.7.0。
+- 验收条目待 SPEC 补 A45 起；实现顺序仍是 契约 → 代码 → 审查 → 发布检测。
+
+---
+
 ## 附录：v1 作废清单
 
 | v1 的东西 | 为什么废 |

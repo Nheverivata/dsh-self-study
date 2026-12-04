@@ -4,7 +4,45 @@ All notable changes to `dsh-self-study` are recorded here. The package follows
 semantic versioning; the `engines.dsh` field declares the Host builds a release
 was verified against.
 
-## Unreleased
+## 0.7.0 — 2026-12-05
+
+Data safety, card quality and a shareable report. No new tools, no new runtime
+dependencies, `schemaVersion` stays 2.
+
+- `study_map {action:'backup'}` snapshots the whole root into
+  `backups/<YYYYMMDD-HHmmss>/` (same-second suffixes, keeps the last five, the
+  live data is never touched, journaled as 备份), and `study_curriculum
+  {action:'validate', deep:true}` checks index↔subjects, orphan cards, duplicate
+  card ids, over-cap units and bad journal lines using raw reads only — it never
+  throws `LEGACY_DATA`/`SCHEMA_VERSION` and never writes.
+- A migration registry now exists: every file carries `schemaVersion`
+  (settings: 1), a known lower version is backed up first and then stepped
+  forward file by file with the existing validators; a newer file is refused
+  with the 25th code `STUDY_E_SCHEMA_NEWER` and nothing is written. Legacy v1
+  roots are still backed up before their refusal.
+- Card quality: subject-level NFKC dedupe (one concept = one card; a repeat is
+  merged into the existing card instead of piling up), at most 6 active cards
+  per unit from the explicit paths and 500 per subject including retired cards.
+  `note`/`close` accept `cardFromPoints` (indices into the points; the snapshot
+  survives in `resume.notePoints`), and an unanswered `unclearAnswer` becomes a
+  没搞懂 card. Cards may now carry `concept: null`.
+- `status.reviews` says where this batch came from (错题/讲解/没搞懂/要点/体检/手动)
+  and still never a backlog, accuracy or percentage.
+- `study_map {action:'export', share:true}` writes a self-contained
+  `report.html` (eight chapters, inline styles, no scripts or external links)
+  with only skeleton facts — no learner words, no note points, no explanation
+  text. The report shows no minutes or hours at all: the trail is dates and
+  event names only, and the unit chapter lists titles and states without planned
+  minutes. Only an explicit `includeTime` adds one rounded summary sentence. A
+  hand edit needs `force`, and switching subject keeps the old file as
+  `report.<id>.html`.
+- New ledger events 备份 and 迁移; the trail renders root events with （根）.
+- New tests: backup, validate-deep, migration, cards-points, share,
+  reviews-sources, journal-events and i18n (333 tests).
+- `self-study` now asks at wrap-up whether the points should become cards
+  before passing `cardFromPoints`.
+
+### Previously unreleased work, now in this release
 
 - `self-study` now asks one question about what the learner already has and
   builds the skeleton accordingly: an outline is followed as written (no
@@ -19,7 +57,7 @@ was verified against.
 - `DESIGN.md` §5.1 records the routing table; `docs/DETAIL*.md` quick starts
   mention the one question.
 - New skill test: the four starting points, the authority order and the
-  no-material sentence must stay in the file (256 tests).
+  no-material sentence must stay in the file (322 tests).
 
 ## 0.6.1 — 2026-12-05
 

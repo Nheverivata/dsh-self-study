@@ -404,10 +404,11 @@ test('value on any other section is SECTION_UNKNOWN, not a silent language switc
   }
 })
 
-test('the 24 error codes are still frozen', () => {
-  assert.equal(Object.keys(CODES).length, 24)
+test('the 25 error codes are still frozen', () => {
+  assert.equal(Object.keys(CODES).length, 25)
   assert.equal(CODES.INPUT_INVALID, 'STUDY_E_INPUT_INVALID')
   assert.equal(CODES.CORRUPT_JSON, 'STUDY_E_CORRUPT_JSON')
+  assert.equal(CODES.SCHEMA_NEWER, 'STUDY_E_SCHEMA_NEWER')
 })
 
 /* ------------------------------------------------------------------ */

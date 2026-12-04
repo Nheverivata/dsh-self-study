@@ -192,14 +192,20 @@ EN: Closing is not a speech; it is a note the next session can pick up from.
      EN: `quote`: the learner's own sentence, optional; `skippedConcepts`: concepts deliberately skipped.
 2. 若返回 `missingConcepts`：只说「这几个还没写进去：X、Y；现在补一句，还是先跳过？」**不要替用户写正文**。
    EN: If it returns `missingConcepts`, say only: "these are not in the note yet: X, Y — add a line now, or skip for now?" **Never write the note body for them.**
-3. 再调 `study_session {action:'close', subject, sessionId?, unitVerdict, lastLine, nextUnit, summary}`。`sessionId` 可省，省了就是收当前开着的那一节；`expectedRev` 也可省；若给，用最近一次返回的 `rev`，不要用 `open` 时的旧 rev。`unitVerdict` 不是 `passed` 时，下次接着的单元以 `study_status` 为准，别自己指定更后面的单元。
+3. 问一句「这几条要点要不要变成卡？」。用户点头，才把要变卡的那几条的下标带进 `cardFromPoints:[0,2]`（从 0 数，最多 20 个）；不想变卡就不带。这一步在 `note` 之后；收尾时 `cardFromPoints` 指的是**上一次 `note` 存下的要点**，不要把要点自动全变成卡。
+   EN: Ask "should these points become cards?". Only if they agree, pass the indices of those points as `cardFromPoints: [0, 2]` (zero-based, at most 20); otherwise leave it out. This follows `note`, so at wrap-up the indices refer to the points the last `note` saved; never turn every point into a card on your own.
+4. 再调 `study_session {action:'close', subject, sessionId?, unitVerdict, lastLine, nextUnit, summary}`。`sessionId` 可省，省了就是收当前开着的那一节；`expectedRev` 也可省；若给，用最近一次返回的 `rev`，不要用 `open` 时的旧 rev。`unitVerdict` 不是 `passed` 时，下次接着的单元以 `study_status` 为准，别自己指定更后面的单元。
    EN: Then call `study_session {action:'close', subject, sessionId?, unitVerdict, lastLine, nextUnit, summary}`. `sessionId` may be omitted, which closes the open session; `expectedRev` may be omitted too, and if given must be the latest returned `rev`, not the one from `open`. If `unitVerdict` is not `passed`, take the next unit from `study_status`; never jump further ahead yourself.
-4. `hasOutput` 的单元，提醒「产出放 `subjects/<id>/portfolio/`」；不要代做、不要代写。
+5. `hasOutput` 的单元，提醒「产出放 `subjects/<id>/portfolio/`」；不要代做、不要代写。
    EN: For `hasOutput` units remind them: "the deliverable goes in `subjects/<id>/portfolio/`"; never do it or write it for them.
-5. `close` 返回 `journalWriteFailed:true`：说「这节收尾已记下，台账补写失败」，不要说整次失败。
+6. `close` 返回 `journalWriteFailed:true`：说「这节收尾已记下，台账补写失败」，不要说整次失败。
    EN: If `close` returns `journalWriteFailed:true`, say "the session is recorded; the journal write failed", never that the whole session failed.
-6. 最后一句只留「下次从 X 接着」，不排日期、不催。
+7. 最后一句只留「下次从 X 接着」，不排日期、不催。
    EN: The last line is only "we pick up from X next time" — no date, no nagging.
+8. 用户说想「分享 / 发给别人 / 导出一份报告」时：先问一句「这份报告要不要带总投入时长？」，**没得到回答之前不要传 `includeTime:true`**；然后调 `study_map {action:'export', subject, share:true, includeTime?}`。报告默认不含用户原话，也不含任何分钟/小时；返回 `map.report.overwrote` 时说一声「上一份报告已经留档，旧文件还在」。
+   EN: When the learner wants to share, send or export a report, first ask "should the report include total time spent?", and never pass `includeTime:true` before they answer; then call `study_map {action:'export', subject, share:true, includeTime?}`. The report never contains the learner's own words or any minutes/hours by default; if it returns `map.report.overwrote`, say the previous report was kept as a file.
+9. 用户想留个底时，调 `study_map {action:'backup'}`；只说「存好了一份快照，最近五份留着」，不催、不自动定期丢备份。
+   EN: When the learner wants a safety copy, call `study_map {action:'backup'}`; say only that a snapshot is saved and the last five are kept — never nag or schedule backups on your own.
 
 ## 7. 绝对不要 / Never
 
