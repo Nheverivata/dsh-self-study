@@ -7,11 +7,12 @@ Point it at something you want to learn — logic, psychology, algorithm design,
 ## Get started in three minutes
 
 1. **Install and enable it.** The plugin page shows "Self-Study Space" with the switch on; a small "Today" card appears under the composer.
-2. **Say what you want to learn.** For example:
+2. **Say what you want to learn, and what you already have.** For example:
 
-   > I want to learn logic from scratch, about half an hour at a time.
+   > I want to learn logic from scratch, about half an hour at a time; I have a textbook but no outline.
 
-3. **Read the proposal, then nod.** It asks three questions (how far, what you have, how long) and shows a curriculum proposal; nothing is written until you say yes.
+   Paste an outline if you have one, name a book or course, say "just a pile of problems", or say you have nothing — the skeleton is built from what you actually have.
+3. **Read the proposal, then nod.** It says **where the skeleton came from** (your outline / the book's contents / the topics behind your problems / a general path); nothing is written until you say yes.
 4. **Then one sentence per session.** "Open a session", "pick up where I left off", "ten minutes today" — it reads the last stop, what to explain and which cards are due.
 5. **Close it when you stop.** It leaves a note (points, when you will want them again, what is unclear) and one line on where to resume.
 

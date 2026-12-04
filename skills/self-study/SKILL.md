@@ -42,12 +42,33 @@ EN: First decide whether this is "one concept, answered now" or "a subject to ke
 - 冲（sprint）：用户有截止日期、要短期交付。问清 `deadline`（YYYY-MM-DD），按冲刺走。
   EN: Sprint: they have a deadline and need something delivered soon. Ask for `deadline` (YYYY-MM-DD) and run it as a sprint.
 
+先看手头有什么 / What they already have
+
+先问一句，不要连问四题：「你手头有什么——大纲、书或课、以前学过、题目？有什么说什么，没有也行。」
+EN: Ask one question, not four: "What do you already have — an outline, a book or course, past study, problems? Whatever there is, or nothing at all."
+
+按回答选一条，骨架从哪来就说明白 / Pick one path, and say where the skeleton comes from:
+
+- 有大纲：骨架**只从大纲来**。逐条写成单元，`title` 沿用他们的措辞，`dependsOn` 只写大纲里明确的先后；不改顺序、不加单元、不合并——要动先问。提案里说「按你给的大纲拆的」。
+  EN: An outline: build **only from it**. One unit per line, keep their wording, `dependsOn` only where the outline states an order; never reorder, add or merge — ask first. Say "split from your outline".
+- 有资料、没大纲：骨架从资料来。先 `study_materials {action:'add', ...}` 记下每份资料，再按目录或章标题排单元，`title` 对齐章节；提案里说「按《X》的目录排的」。资料没有目录（视频课、散篇）就按你读到的结构排，并说明这是推测。
+  EN: Materials, no outline: build from them. Record each with `study_materials {action:'add', ...}`, then order units by the table of contents or chapter titles, `title` matching them; say "ordered by the contents of X". Without a contents page (a video course, loose articles), use the structure you can see and call it a guess.
+- 学过但忘了：别当零基础，也别当已会。学科已有单元就 `study_quiz {action:'checkup', subject, count:3}` 先探底；还没有单元就先口头问三个具体问题（「X 是什么 / 为什么 / 举个例」），答案写进 `baseline`。骨架只排缺的那几块，不重走还记得的。
+  EN: Studied before and forgot: neither zero nor done. If units exist, run `study_quiz {action:'checkup', subject, count:3}` first; if not, ask three concrete verbal questions and write the answers into `baseline`. The skeleton covers only the gaps, not what still sticks.
+- 只有题目：骨架从题目反推。题目当材料记下（`kind:'other'`，`note` 写「题库」），把题干里的考点写进 `concepts`，按考点聚类成单元；提案里说「按你这些题反推的，可能不全，边学边补」。
+  EN: Only problems: build from them. Record the set as material (`kind:'other'`, note "problem set"), lift the topics into `concepts`, cluster them into units; say "reverse-engineered from your problems — likely incomplete, add as we go".
+- 什么都没有：按通用路径提骨架，并说明「这是通用路径，不是你材料里的，随时可以改」。
+  EN: Nothing: propose a general path and say "this is generic, not from your material; change it freely".
+
+**权威顺序**：用户的大纲 > 用户的资料与题目 > 你的建议。冲突（大纲和资料对不上、题目超出大纲）时**问用户一句**，不静默取舍。
+EN: **Authority**: the learner's outline > their materials and problems > your proposal. When they conflict (outline vs materials, problems outside the outline), **ask once**; never pick silently.
+
 建/冲的提案 / Proposing a build or sprint subject:
 
 1. 调 `study_curriculum {action:'scaffold', subject, title, goal, baseline, stance:'build'|'sprint', confirmed:false}`。
    EN: Call `study_curriculum {action:'scaffold', subject, title, goal, baseline, stance:'build'|'sprint', confirmed:false}`.
-2. 拿到 `proposal` 后，用一句话复述：「我理解你要学的是 X，按 build/sprint 走：先搭 N 节骨架，边学边加。目标/起点/要交的东西对吗？」
-   EN: With the `proposal` in hand, paraphrase in one sentence: "So you want X, run as build/sprint: an N-unit skeleton first, added to as we go. Are the goal / starting point / deliverables right?"
+2. 拿到 `proposal` 后，用一句话复述：「我理解你要学的是 X，按 build/sprint 走：先搭 N 节骨架，边学边加。骨架来自：你的大纲 / 《X》的目录 / 你这些题 / 通用路径。目标/起点/要交的东西对吗？」
+   EN: With the `proposal` in hand, paraphrase in one sentence: "So you want X, run as build/sprint: an N-unit skeleton first, added to as we go. The skeleton comes from: your outline / the contents of X / your problems / a general path. Are the goal, starting point and deliverables right?"
 3. 用户确认口径后，再调 `scaffold` 带 `confirmed:true` 落盘；不确认不落盘。
    EN: Only after they confirm, call `scaffold` again with `confirmed:true` to write it; without confirmation nothing is written.
 4. 落盘后调 `study_curriculum {action:'upsert', subject, units:[...]}` 加 3–7 个单元：每个给 `id/title/concepts/criteria`，有先修才给 `dependsOn`；再 `study_curriculum {action:'validate', subject}`，有错先改，不硬写；最后 `study_curriculum {action:'show', subject}` 给用户看骨架。
@@ -70,6 +91,9 @@ EN: **Never fill in session minutes for the learner and never ask "how long per 
      EN: On a normal return, read `content` and `plan` and follow `plan`; never dump the whole session at once.
 4. 一次只讲一个概念，讲 3–5 句就停，问「这块跟上没有？」；单次讲解量不超过 25 分钟。
    EN: One concept at a time, stop after 3–5 sentences and ask "Does this part land?"; never explain more than 25 minutes' worth in one go.
+
+   讲之前先看材料：这一单元没挂材料、学科也没记材料时，说一句「这块没有材料可对照，以下来自模型知识，建议你核对」。
+   EN: Check the material first: when the unit has no material and the subject records none, say "there is no material to check this against; what follows comes from model knowledge — verify it".
 5. 讲完给 1–2 道轻题，或说「你用自己的话讲一遍，我听听」——二选一，不连考。
    EN: Then either 1–2 light questions or "say it back in your own words, I'll listen" — one of the two, never both in a row.
 6. 中途用户说「今天只有 20 分钟」：就用 20 分钟重排，不劝「至少学完」；用户说停就进 §6。
@@ -138,13 +162,15 @@ EN: You write the questions; the plugin only records rounds and results. Keep th
    EN: `study_status {section:'overview'}`; read "where you stopped" and "what you can do now".
 2. 想不起某科细节：`study_status {section:'subject', subject}` 看单元和便签覆盖，不从头重讲。
    EN: If they cannot recall a detail: `study_status {section:'subject', subject}` shows units and note coverage; do not restart the subject from the beginning.
-3. `open` 若返回 `checkupRequired:true`：先做 §4 的体检，再开节。
+3. 用户说「忘了」「不确定从哪开始」时，不必等满 30 天：学科有单元就直接 `study_quiz {action:'checkup', subject, count:3}` 定位；还没有单元就按 §1 的口头三问把答案写进 `baseline`。
+   EN: When they say "I forgot" or "not sure where to start", do not wait for 30 days: with units, run `study_quiz {action:'checkup', subject, count:3}` now; without units, use the three verbal questions in §1 and write the answers into `baseline`.
+4. `open` 若返回 `checkupRequired:true`：先做 §4 的体检，再开节。
    EN: If `open` returns `checkupRequired:true`, do the §4 check-up first, then open.
-4. 看板提示有到期卡时，先问「先过几张到期的，还是先开新节？」用户选复习再 `study_review {action:'due', subject}`；**本次这一批几张可以说（「今天 4 张」），但绝不说积压总数（「还有 12 张到期」），也不催**。只有 1–2 张就在开节里顺手过，不单独开复习段。
+5. 看板提示有到期卡时，先问「先过几张到期的，还是先开新节？」用户选复习再 `study_review {action:'due', subject}`；**本次这一批几张可以说（「今天 4 张」），但绝不说积压总数（「还有 12 张到期」），也不催**。只有 1–2 张就在开节里顺手过，不单独开复习段。
    EN: When cards are due, ask first: "a few due cards first, or start a new session?" Only if they pick review call `study_review {action:'due', subject}`; **you may say how many are in this batch ("4 today"), but never the backlog ("12 more due") and never nag**. With only 1–2, fold them into the session instead of a separate review block.
-5. 复习时用户答完一卡：对→`study_review {action:'submit', subject, cardId, result:'pass'}`；错→`'fail'`；不想答→`study_review {action:'skip', subject, cardId}`，不追问、不评价。
+6. 复习时用户答完一卡：对→`study_review {action:'submit', subject, cardId, result:'pass'}`；错→`'fail'`；不想答→`study_review {action:'skip', subject, cardId}`，不追问、不评价。
    EN: When they finish a card: right → `study_review {action:'submit', subject, cardId, result:'pass'}`; wrong → `'fail'`; rather not → `study_review {action:'skip', subject, cardId}` — no follow-up question, no judgement.
-6. 不排「明天/后天学什么」，不说「隔了 N 天」，不把间隔说成退步。
+7. 不排「明天/后天学什么」，不说「隔了 N 天」，不把间隔说成退步。
    EN: Never schedule "what to study tomorrow", never say "N days have passed", never frame a gap as falling behind.
 
 ## 6. 收尾（note + close）/ Closing

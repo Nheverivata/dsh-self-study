@@ -79,6 +79,18 @@ test('the registration object matches the runtime skill surface', () => {
   assert.equal(typeof registration.content, 'string')
 })
 
+test('the skill routes the four starting points and ranks their authority', () => {
+  const body = loadSkill().content
+  assert.match(body, /先看手头有什么/, 'the triage section exists')
+  for (const branch of ['有大纲', '有资料、没大纲', '学过但忘了', '只有题目', '什么都没有']) {
+    assert.ok(body.includes(branch), `the ${branch} path is spelled out`)
+  }
+  assert.match(body, /权威顺序/, 'authority is stated')
+  assert.match(body, /用户的大纲 > 用户的资料与题目 > 你的建议/, 'authority order is explicit')
+  assert.match(body, /骨架来自/, 'the proposal names where the skeleton came from')
+  assert.match(body, /没有材料可对照/, 'a unit without material is flagged before explaining')
+})
+
 test('the built registration is versioned from package.json and ships in files', () => {
   const bundle = buildSkillRegistration()
   assert.ok(bundle)

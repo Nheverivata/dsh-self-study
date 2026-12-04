@@ -6,6 +6,21 @@ was verified against.
 
 ## Unreleased
 
+- `self-study` now asks one question about what the learner already has and
+  builds the skeleton accordingly: an outline is followed as written (no
+  reordering, adding or merging without asking), materials drive the order by
+  their contents page, a forgotten subject starts from a check-up, a pile of
+  problems is reverse-engineered into topics, and an empty start is labelled as
+  a general path. Authority is explicit: learner's outline > their materials
+  and problems > the agent's proposal; conflicts are asked about, never
+  silently resolved. The proposal must name where the skeleton came from.
+- A unit with no recorded material is announced as model knowledge before it is
+  explained, never presented as if it had a source.
+- `DESIGN.md` §5.1 records the routing table; `docs/DETAIL*.md` quick starts
+  mention the one question.
+- New skill test: the four starting points, the authority order and the
+  no-material sentence must stay in the file (256 tests).
+
 ## 0.6.1 — 2026-12-05
 
 Release plumbing only; no behaviour change.
