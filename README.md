@@ -185,7 +185,7 @@ is ready next, how many cards are left in today's batch — and nothing else.
 * Client side: `lib/client.js` is a hand-written bundle
   (`window.__ModuleLoader__.load`) that polls every 90 seconds and refreshes on
   focus. When the route is missing, or the payload is not `{ok:true}`, the card
-  renders nothing; with zero subjects it only says "还没有开课".
+  renders nothing; with zero subjects it only says "尚未开始学习任务"。
 * `webServer` and `locale` are optional services: when the host does not offer
   them, the card hides itself and the seven tools keep working.
 * Seeing it: after installing or updating, reload the page (F5). If the card

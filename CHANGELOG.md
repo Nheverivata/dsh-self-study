@@ -25,6 +25,11 @@ Language selection (`zh` / `en`), no new tools and no new error codes.
   contact, persisting the answer before teaching anything.
 - New `test/language.test.js` (45 cases): catalogs, `settings.json`, both
   entrances, the client panel, and English tool output.
+- Plugin page copy: title 自学空间, a usage-first one-liner, and a Chinese
+  `docs/DETAIL.md` with a three-minute quick start and phrase table (English in
+  `docs/DETAIL.en.md`). The empty card now says 尚未开始学习任务.
+- The explain step is labelled 讲解 / "我来给你讲", so the phrase reads as the
+  learner explaining, not the agent explaining.
 - Known limitation: the `note.md` skeleton written by `session.note` keeps its
   Chinese headings (`便签`, `定位`, `要点`) for English learners, because the
   map export and the note appender parse those headings as a shared data

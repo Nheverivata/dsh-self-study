@@ -96,7 +96,7 @@ test('open fits the plan inside the minutes and always ends with a close block',
   assert.equal(plan[0].unitId, 'prop')
   assert.equal(plan[0].partial, true, '30 minute unit does not fit into 25 minutes')
   assert.match(result.body, /今天这样安排：/)
-  assert.match(result.body, /先读这一节，还是先讲给我听？/)
+  assert.match(result.body, /先读这部分，还是你先讲一遍给我听？/)
   assert.equal(resumeOf(store).status, 'open')
   assert.equal(resumeOf(store).unit, 'prop')
 })
