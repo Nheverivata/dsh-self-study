@@ -62,7 +62,9 @@ test('confirmed scaffold creates the six files, the note, and a subject without 
   const index = readJsonFile(path.join(root, 'index.json'))
   assert.equal(index.subjects.length, 1)
   assert.equal(index.subjects[0].id, 'logic')
-  assert.match(index.subjects[0].lastTouchedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/)
+  const touched = index.subjects[0].lastTouchedAt
+  assert.match(touched, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/, 'local ISO with an offset')
+  assert.ok(Math.abs(Date.parse(touched) - Date.now()) < 120000, 'stamped now, not a fixed zone')
   assert.equal(subject.lastStudiedAt, null, 'nothing has been studied yet')
 })
 
