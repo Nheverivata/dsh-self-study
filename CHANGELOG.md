@@ -4,6 +4,20 @@ All notable changes to `dsh-self-study` are recorded here. The package follows
 semantic versioning; the `engines.dsh` field declares the Host builds a release
 was verified against.
 
+## Unreleased
+
+## 0.6.1 — 2026-12-05
+
+Release plumbing only; no behaviour change.
+
+- The timestamp assertion in `test/curriculum.test.js` no longer pins `+08:00`,
+  so the suite passes on UTC CI runners as well as local machines.
+- Publishing moved to npm trusted publishing (OIDC): the workflow upgrades npm
+  and drops `NODE_AUTH_TOKEN`, because npm restricts 2FA-bypass tokens for
+  direct publishing from January 2027.
+- Added `RELEASING.md` (version rules, release steps, where `NPM_TOKEN` would
+  have gone).
+
 ## 0.6.0 — 2026-12-04
 
 Language selection (`zh` / `en`), no new tools and no new error codes.
