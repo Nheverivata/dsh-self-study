@@ -35,7 +35,19 @@ jobs:
       - name: Test
         run: node test/runner.js
 
+      - name: Is this version already on npm?
+        id: published
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if npm view "dsh-self-study@$PKG_VERSION" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "$PKG_VERSION is already published; skipping the publish step."
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish
+        if: steps.published.outputs.already != 'true'
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
