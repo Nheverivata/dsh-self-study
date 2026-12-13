@@ -4,6 +4,20 @@ All notable changes to `dsh-self-study` are recorded here. The package follows
 semantic versioning; the `engines.dsh` field declares the Host builds a release
 was verified against.
 
+## 0.8.0 — 2026-12-14
+
+DSH 0.3.0 compatibility, found while checking the running 0.3.0-rc.1 host.
+No tool or data change; `schemaVersion` stays 2, tests 334.
+
+- The card route and the settings route now register with `auth: 'anonymous'`.
+  DSH 0.3.0 resolves every Web route to `anonymous`, `required` (the default)
+  or `deny`, and a `required` route never reaches the handler for the page's
+  own `fetch`: the console showed the card payload request answered 401 after
+  the upgrade. Both routes are local, read-only for the card and language-only
+  for settings, and both keep their `Origin` guard, so an explicit anonymous
+  registration restores the pre-0.3.0 behaviour without widening access.
+- `kind: 'exact'` was already registered, so no path or matching change.
+
 ## 0.7.1 — 2026-12-05
 
 One fix, from the first Linux CI run: the knowledge-graph cache keyed the note

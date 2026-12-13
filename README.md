@@ -14,9 +14,10 @@ model.
 - From the plugin market: search for **dsh-self-study**, install, enable.
 - From a checkout: `plugin_manager` → `install_bundle` with the absolute path of
   this folder.
-- Requirements: DSH `>=0.2.2-rc.5` (declared in `engines.dsh`). No runtime
-  dependencies: the bundle registers its tools as plain objects and works
-  whether or not `@deepseek-ai/dsh-tools` is resolvable from the profile.
+- Requirements: DSH `>=0.2.2-rc.5` (declared in `engines.dsh`); verified on
+  `0.3.0-rc.1` after the Web route contract gained explicit `auth` policies.
+  No runtime dependencies: the bundle registers its tools as plain objects and
+  works whether or not `@deepseek-ai/dsh-tools` is resolvable from the profile.
 
 The first time the agent opens a session it asks what you want to learn; nothing
 is written until you confirm the proposal.

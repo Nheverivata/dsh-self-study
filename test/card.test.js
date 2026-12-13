@@ -228,6 +228,9 @@ test('registerCardRoute registers one exact GET route on the web server', async 
     const route = webServer.routes[0]
     assert.equal(route.kind, 'exact')
     assert.equal(route.path, CARD_ROUTE_PATH)
+    // DSH 0.3.0 defaults a route to `required`; the card must stay readable
+    // by the page without a credential, so it declares anonymous auth.
+    assert.equal(route.auth, 'anonymous')
     assert.equal(CARD_ROUTE_PATH, '/plugins/dsh-self-study/card')
 
     const res = fakeRes()

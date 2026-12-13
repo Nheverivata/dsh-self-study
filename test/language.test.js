@@ -34,7 +34,7 @@ import {
 import { readSettings, saveSettings, setLanguage, settingsFile } from '../lib/settings.js'
 import { statusTool } from '../lib/status.js'
 import { cardPayload } from '../lib/card-data.js'
-import { SETTINGS_ROUTE_PATH, createSettingsHandler } from '../lib/settings-route.js'
+import { SETTINGS_ROUTE_PATH, createSettingsHandler, registerSettingsRoute } from '../lib/settings-route.js'
 import { clientStrings } from '../lib/client-strings.js'
 import { findForbidden } from '../lib/render.js'
 import { freshRoot, cleanup, storeAt, scaffoldSubject, readJsonFile, stripLearnerQuotes } from './_fixture.js'
@@ -829,4 +829,32 @@ test('SKILL.md asks the language question on step 1 and carries both languages',
   assert.match(skill, /English or 中文\?/)
   assert.match(skill, /settings\.json/)
   assert.match(skill, /study_status/)
+})
+
+test('registerSettingsRoute declares exact + anonymous auth for the 0.3.0 route contract', () => {
+  const root = freshRoot('settings-register')
+  try {
+    const store = storeAt(root)
+    const routes = []
+    const ctx = {
+      webServer: {
+        register(route) {
+          routes.push(route)
+          return () => {}
+        },
+      },
+      effect(fn) {
+        fn()
+      },
+    }
+    assert.equal(registerSettingsRoute(ctx, store, {}), true)
+    assert.equal(routes.length, 1)
+    assert.equal(routes[0].kind, 'exact')
+    assert.equal(routes[0].path, SETTINGS_ROUTE_PATH)
+    // DSH 0.3.0 routes default to `required`; the panel's own fetch has to be
+    // admitted without a credential, so the route is explicit about it.
+    assert.equal(routes[0].auth, 'anonymous')
+  } finally {
+    cleanup(root)
+  }
 })
